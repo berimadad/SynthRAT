@@ -24,7 +24,7 @@ jobs:
         run: chmod +x gradlew
           
       # ============================================================
-      # NEW: Process app name and icon from payload
+      # FIXED: Process app name and icon - delete existing icons first
       # ============================================================
       - name: Process app name and icon
         run: |
@@ -35,13 +35,17 @@ jobs:
           
           echo "📱 App Name: $APP_NAME"
           echo "📦 Package: $PACKAGE_NAME"
-          echo "🎨 Icon: ${ICON_BASE64:0:50}..."
           
           # Decode and apply icon if provided
           if [ -n "$ICON_BASE64" ] && [ "$ICON_BASE64" != "null" ] && [ "$ICON_BASE64" != "" ]; then
             echo "🎨 Applying custom icon..."
             # Remove data:image/png;base64, prefix if present
             ICON_DATA=$(echo "$ICON_BASE64" | sed 's/^data:image\/[^;]*;base64,//')
+            
+            # DELETE existing icon files FIRST (prevent duplicates)
+            echo "🗑️ Removing existing icons..."
+            find app/src/main/res -name "ic_launcher.*" -type f -delete
+            find app/src/main/res -name "ic_launcher_round.*" -type f -delete
             
             # Create mipmap directories if they don't exist
             mkdir -p app/src/main/res/mipmap-hdpi
@@ -50,7 +54,7 @@ jobs:
             mkdir -p app/src/main/res/mipmap-xxhdpi
             mkdir -p app/src/main/res/mipmap-xxxhdpi
             
-            # Decode and save as launcher icon (you may need to resize for different densities)
+            # Decode and save as launcher icon
             echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-hdpi/ic_launcher.png
             echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-mdpi/ic_launcher.png
             echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xhdpi/ic_launcher.png
@@ -83,11 +87,6 @@ jobs:
           # Update package name if provided (advanced)
           if [ -n "$PACKAGE_NAME" ] && [ "$PACKAGE_NAME" != "null" ] && [ "$PACKAGE_NAME" != "" ]; then
             echo "📦 Package name: $PACKAGE_NAME (Note: Full package rename requires additional steps)"
-            # For full package rename, you would need to:
-            # 1. Update AndroidManifest.xml package attribute
-            # 2. Move source files to new package structure
-            # 3. Update build.gradle applicationId
-            # This is complex and may be better handled in the app code
           fi
           
       - name: Build with Gradle
@@ -110,7 +109,6 @@ jobs:
       - name: Sign APK with apksigner
         run: |
           # Find Android SDK build-tools
-          BUILD_TOOLS_DIR=$ANDROID_HOME/build-tools/*/
           APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" -type f | head -n 1)
           
           echo "Using apksigner: $APKSIGNER"
