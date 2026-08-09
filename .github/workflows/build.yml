@@ -54,18 +54,26 @@ jobs:
             mkdir -p app/src/main/res/mipmap-xxhdpi
             mkdir -p app/src/main/res/mipmap-xxxhdpi
             
-            # Decode and save as launcher icon
+            # Decode and save as launcher icon (regular)
             echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-hdpi/ic_launcher.png
             echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-mdpi/ic_launcher.png
             echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xhdpi/ic_launcher.png
             echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xxhdpi/ic_launcher.png
             echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
             
+            # Decode and save as round launcher icon (same icon, but needed for AndroidManifest)
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+            
             # Also copy to drawable for round icon support
             mkdir -p app/src/main/res/drawable
             echo "$ICON_DATA" | base64 -d > app/src/main/res/drawable/ic_launcher.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/drawable/ic_launcher_round.png
             
-            echo "✅ Custom icon applied"
+            echo "✅ Custom icon applied (both regular and round)"
           else
             echo "ℹ️ No custom icon provided, using default"
           fi
