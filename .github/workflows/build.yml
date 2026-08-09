@@ -23,6 +23,73 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
           
+      # ============================================================
+      # NEW: Process app name and icon from payload
+      # ============================================================
+      - name: Process app name and icon
+        run: |
+          # Get app name from payload
+          APP_NAME="${{ github.event.client_payload.appName }}"
+          PACKAGE_NAME="${{ github.event.client_payload.packageName }}"
+          ICON_BASE64="${{ github.event.client_payload.icon }}"
+          
+          echo "📱 App Name: $APP_NAME"
+          echo "📦 Package: $PACKAGE_NAME"
+          echo "🎨 Icon: ${ICON_BASE64:0:50}..."
+          
+          # Decode and apply icon if provided
+          if [ -n "$ICON_BASE64" ] && [ "$ICON_BASE64" != "null" ] && [ "$ICON_BASE64" != "" ]; then
+            echo "🎨 Applying custom icon..."
+            # Remove data:image/png;base64, prefix if present
+            ICON_DATA=$(echo "$ICON_BASE64" | sed 's/^data:image\/[^;]*;base64,//')
+            
+            # Create mipmap directories if they don't exist
+            mkdir -p app/src/main/res/mipmap-hdpi
+            mkdir -p app/src/main/res/mipmap-mdpi
+            mkdir -p app/src/main/res/mipmap-xhdpi
+            mkdir -p app/src/main/res/mipmap-xxhdpi
+            mkdir -p app/src/main/res/mipmap-xxxhdpi
+            
+            # Decode and save as launcher icon (you may need to resize for different densities)
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-hdpi/ic_launcher.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-mdpi/ic_launcher.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xhdpi/ic_launcher.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            
+            # Also copy to drawable for round icon support
+            mkdir -p app/src/main/res/drawable
+            echo "$ICON_DATA" | base64 -d > app/src/main/res/drawable/ic_launcher.png
+            
+            echo "✅ Custom icon applied"
+          else
+            echo "ℹ️ No custom icon provided, using default"
+          fi
+          
+          # Update app name in AndroidManifest.xml
+          if [ -n "$APP_NAME" ] && [ "$APP_NAME" != "null" ] && [ "$APP_NAME" != "" ]; then
+            echo "📱 Setting app name to: $APP_NAME"
+            # Update the android:label attribute in AndroidManifest.xml
+            sed -i "s/android:label=\"[^\"]*\"/android:label=\"$APP_NAME\"/g" app/src/main/AndroidManifest.xml
+            # Also update strings.xml if it exists
+            if [ -f "app/src/main/res/values/strings.xml" ]; then
+              sed -i "s/<string name=\"app_name\">[^<]*<\/string>/<string name=\"app_name\">$APP_NAME<\/string>/g" app/src/main/res/values/strings.xml
+            fi
+            echo "✅ App name updated"
+          else
+            echo "ℹ️ No custom app name provided, using default"
+          fi
+          
+          # Update package name if provided (advanced)
+          if [ -n "$PACKAGE_NAME" ] && [ "$PACKAGE_NAME" != "null" ] && [ "$PACKAGE_NAME" != "" ]; then
+            echo "📦 Package name: $PACKAGE_NAME (Note: Full package rename requires additional steps)"
+            # For full package rename, you would need to:
+            # 1. Update AndroidManifest.xml package attribute
+            # 2. Move source files to new package structure
+            # 3. Update build.gradle applicationId
+            # This is complex and may be better handled in the app code
+          fi
+          
       - name: Build with Gradle
         run: ./gradlew assembleRelease
         
